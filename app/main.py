@@ -104,6 +104,17 @@ async def health_check():
     return {"status": "ok", "version": "2.0.0"}
 
 
+# ESP32 别名路由（兼容不带 /api 前缀的请求）
+@app.get("/esp32/download", include_in_schema=False)
+async def esp32_download_alias(
+    keyword: str,
+    format: str = "mp3"
+):
+    """ESP32 下载别名路由（转发到 /api/esp32/download）"""
+    from .routers.music import esp32_download_music
+    return await esp32_download_music(keyword=keyword, format=format)
+
+
 # 登录状态统一接口
 @app.get("/api/auth/status", tags=["认证"])
 async def get_all_login_status():

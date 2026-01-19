@@ -112,10 +112,32 @@ async def download_music(request: DownloadRequest):
             message="无法获取歌曲播放链接，可能需要登录或歌曲无版权"
         )
     
+    # 构建文件名: 歌名-歌手名
+    if request.song_name and request.artist:
+        filename = f"{request.song_name}-{request.artist}"
+    elif request.song_name:
+        filename = request.song_name
+    else:
+        filename = song_id
+    
+    # 清理文件名中的非法字符
+    filename = _sanitize_filename(filename)
+    
+    # 检查是否已存在同名文件
+    existing_file = TranscoderService.check_existing_file(filename, "mp3")
+    if existing_file:
+        file_info = TranscoderService.get_file_info(existing_file)
+        file_info["cached"] = True
+        return APIResponse(
+            code=200,
+            message="文件已存在，跳过下载",
+            data=file_info
+        )
+    
     # 下载并转码
     output_path, error = await TranscoderService.download_and_transcode(
         url=url,
-        output_name=song_id
+        output_name=filename
     )
     
     if error:
@@ -225,8 +247,8 @@ async def _download_song(song: SearchResult) -> Optional[dict]:
             logger.warning(f"无法获取歌曲 URL: {song.name}")
             return {"error": "无法获取播放链接"}
         
-        # 构造文件名
-        filename = f"{song.name} - {song.artist}"
+        # 构造文件名: 歌名-歌手名
+        filename = f"{song.name}-{song.artist}"
         
         # 下载并转码
         output_path, error = await TranscoderService.download_and_transcode(
@@ -317,6 +339,17 @@ async def esp32_download_music(
     # 构造安全文件名: 歌名-歌手
     safe_name = _sanitize_filename(f"{best_song.name}-{best_song.artist}")
     
+    # 检查是否已存在同名文件
+    existing_file = TranscoderService.check_existing_file(safe_name, format)
+    if existing_file:
+        file_info = TranscoderService.get_file_info(existing_file)
+        file_info["song_name"] = best_song.name
+        file_info["artist"] = best_song.artist
+        file_info["platform"] = best_song.platform
+        file_info["cached"] = True
+        logger.info(f"ESP32 使用缓存文件: {file_info.get('filename')}")
+        return APIResponse(code=200, message="success", data=file_info)
+    
     # 下载并转码
     output_path, error = await TranscoderService.download_and_transcode(
         url=url,
@@ -331,6 +364,7 @@ async def esp32_download_music(
     file_info["song_name"] = best_song.name
     file_info["artist"] = best_song.artist
     file_info["platform"] = best_song.platform
+    file_info["cached"] = False
     
     logger.info(f"ESP32 下载完成: {file_info.get('filename')}")
     

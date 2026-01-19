@@ -186,27 +186,24 @@ class CredentialManager:
     
     @staticmethod
     async def _inject_netease_cookie(cookie: str) -> bool:
-        """将 Cookie 注入到网易云 SDK"""
+        """将 Cookie/Session 注入到网易云 SDK (pyncm)"""
         global _netease_cookie
         
         try:
-            from NeteaseCloudMusic import NeteaseCloudMusicApi
-            
-            # 获取或创建全局实例
             _netease_cookie = cookie
             
-            # 注入到全局 API 实例（如果存在）
-            from ..services.netease import get_netease_api
-            api = get_netease_api()
-            if api:
-                api.cookie = cookie
-                logger.info("网易云凭证已注入")
+            # pyncm 使用 LoadSessionFromString 恢复会话
+            try:
+                from pyncm import LoadSessionFromString
+                LoadSessionFromString(cookie)
+                logger.info("网易云 pyncm 会话已恢复")
+            except ImportError:
+                logger.warning("pyncm 模块未安装")
+            except Exception as e:
+                logger.warning(f"恢复 pyncm 会话失败: {e}")
             
             return True
             
-        except ImportError:
-            logger.warning("NeteaseCloudMusic 模块未安装")
-            return False
         except Exception as e:
             logger.error(f"注入网易云凭证失败: {e}")
             return False

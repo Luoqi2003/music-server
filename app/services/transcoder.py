@@ -245,6 +245,24 @@ class TranscoderService:
         }
     
     @staticmethod
+    def check_existing_file(filename: str, output_format: str = "mp3") -> Optional[Path]:
+        """
+        检查是否已存在同名文件
+        
+        Args:
+            filename: 文件名（不含扩展名）
+            output_format: 输出格式
+            
+        Returns:
+            如果存在则返回文件路径，否则返回 None
+        """
+        target_file = SAVE_DIR / f"{filename}.{output_format}"
+        if target_file.exists():
+            logger.info(f"文件已存在，跳过下载: {target_file.name}")
+            return target_file
+        return None
+    
+    @staticmethod
     async def cleanup_tmp():
         """清理临时目录"""
         try:

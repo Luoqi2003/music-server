@@ -205,6 +205,8 @@ class DownloadRequest(BaseModel):
     """下载歌曲请求"""
     song_id: str = Field(..., description="歌曲 ID")
     platform: MusicPlatform = Field(..., description="音乐平台")
+    song_name: Optional[str] = Field(None, description="歌曲名称")
+    artist: Optional[str] = Field(None, description="歌手名称")
 
 
 # ==================== 登录状态相关 ====================
