@@ -3,9 +3,10 @@
 提供搜索、下载、URL 上传等功能
 """
 import logging
+import re
 from typing import Optional
 
-from fastapi import APIRouter, HTTPException, BackgroundTasks
+from fastapi import APIRouter, HTTPException, BackgroundTasks, Query
 from fastapi.responses import JSONResponse
 
 from ..models.schemas import (
@@ -241,3 +242,153 @@ async def _download_song(song: SearchResult) -> Optional[dict]:
     except Exception as e:
         logger.error(f"下载歌曲失败: {e}")
         return {"error": str(e)}
+
+
+# ==================== ESP32 专用接口 ====================
+
+@router.get("/esp32/download")
+async def esp32_download_music(
+    keyword: str = Query(..., description="搜索关键词（歌名/歌手）"),
+    format: str = Query("mp3", description="输出格式: mp3/opus/wav")
+):
+    """
+    ESP32 专用接口 - 一键搜索下载
+    
+    自动从 QQ 音乐和网易云搜索，选择最佳匹配，下载转码并保存
+    文件名格式: 歌名-歌手.mp3
+    
+    - **keyword**: 搜索关键词
+    - **format**: 输出音频格式 (mp3/opus/wav)
+    
+    返回:
+    - filename: 保存的文件名
+    - path: 文件完整路径  
+    - size: 文件大小(字节)
+    - song_name: 歌曲名
+    - artist: 歌手名
+    - platform: 来源平台
+    """
+    keyword = keyword.strip()
+    if not keyword:
+        return APIResponse(code=400, message="关键词不能为空")
+    
+    logger.info(f"ESP32 下载请求: {keyword}")
+    
+    # 双平台搜索
+    qq_results = []
+    netease_results = []
+    
+    if QQMusicService.is_available():
+        qq_results = await QQMusicService.search_songs(keyword, limit=3)
+    
+    if NeteaseService.is_available():
+        netease_results = await NeteaseService.search_songs(keyword, limit=3)
+    
+    # 选择最佳匹配
+    best_song = _select_best_match(keyword, qq_results, netease_results)
+    
+    if not best_song:
+        return APIResponse(code=404, message="未找到匹配歌曲")
+    
+    logger.info(f"选中歌曲: {best_song.name} - {best_song.artist} ({best_song.platform})")
+    
+    # 获取播放链接
+    url = None
+    if best_song.platform == "qq":
+        url = await QQMusicService.get_song_url(best_song.id)
+    else:
+        url = await NeteaseService.get_song_url(best_song.id)
+    
+    if not url:
+        # 尝试另一个平台
+        fallback_results = netease_results if best_song.platform == "qq" else qq_results
+        for song in fallback_results:
+            if song.platform == "qq":
+                url = await QQMusicService.get_song_url(song.id)
+            else:
+                url = await NeteaseService.get_song_url(song.id)
+            if url:
+                best_song = song
+                break
+    
+    if not url:
+        return APIResponse(code=404, message="无法获取播放链接，可能需要登录")
+    
+    # 构造安全文件名: 歌名-歌手
+    safe_name = _sanitize_filename(f"{best_song.name}-{best_song.artist}")
+    
+    # 下载并转码
+    output_path, error = await TranscoderService.download_and_transcode(
+        url=url,
+        output_name=safe_name,
+        output_format=format
+    )
+    
+    if error:
+        return APIResponse(code=500, message=f"下载失败: {error}")
+    
+    file_info = TranscoderService.get_file_info(output_path)
+    file_info["song_name"] = best_song.name
+    file_info["artist"] = best_song.artist
+    file_info["platform"] = best_song.platform
+    
+    logger.info(f"ESP32 下载完成: {file_info.get('filename')}")
+    
+    return APIResponse(code=200, message="success", data=file_info)
+
+
+def _select_best_match(keyword: str, qq_results: list, netease_results: list) -> Optional[SearchResult]:
+    """
+    从双平台结果中选择最佳匹配
+    
+    匹配策略:
+    1. 关键词完全匹配歌名+歌手 > 部分匹配
+    2. QQ 音乐优先（音质通常更好）
+    3. 返回匹配度最高的结果
+    """
+    keyword_lower = keyword.lower()
+    all_results = []
+    
+    # 计算匹配分数
+    for song in qq_results + netease_results:
+        score = 0
+        song_name_lower = song.name.lower() if song.name else ""
+        artist_lower = song.artist.lower() if song.artist else ""
+        song_text = f"{song_name_lower} {artist_lower}"
+        
+        # 歌名完全匹配
+        for word in keyword_lower.split():
+            if word in song_name_lower:
+                score += 20
+            if word in artist_lower:
+                score += 10
+        
+        # 完全包含关键词
+        if keyword_lower in song_text:
+            score += 30
+        
+        # QQ 音乐加分（通常音质更好）
+        if song.platform == "qq":
+            score += 5
+        
+        all_results.append((score, song))
+    
+    # 按分数排序
+    all_results.sort(key=lambda x: x[0], reverse=True)
+    
+    return all_results[0][1] if all_results else None
+
+
+def _sanitize_filename(name: str) -> str:
+    """清理文件名，移除非法字符"""
+    # 移除 Windows/Linux 非法字符
+    name = re.sub(r'[<>:"/\\|?*\x00-\x1f]', '', name)
+    # 移除前后空格和点
+    name = name.strip('. ')
+    # 替换多余空格
+    name = re.sub(r'\s+', ' ', name)
+    # 限制长度
+    if len(name) > 200:
+        name = name[:200]
+    return name or "unknown"
+

@@ -63,19 +63,21 @@ class TranscoderService:
             return None
     
     @staticmethod
-    async def transcode_to_mp3(
+    async def transcode_audio(
         input_path: Path,
         output_name: str = None,
         bitrate: str = None,
+        output_format: str = "mp3",
         delete_source: bool = True
     ) -> Optional[Path]:
         """
-        将音频文件转码为 MP3
+        将音频文件转码为指定格式
         
         Args:
             input_path: 输入文件路径
             output_name: 输出文件名（不含扩展名）
             bitrate: 比特率（如 "192k"）
+            output_format: 输出格式 (mp3/opus/wav)
             delete_source: 是否删除源文件
             
         Returns:
@@ -90,33 +92,45 @@ class TranscoderService:
             if not output_name:
                 output_name = input_path.stem
             
-            # 清理文件名（移除非法字符）
-            safe_name = "".join([c for c in output_name if c.isalnum() or c in " .-_中文"])
+            # 清理文件名（保留中文和基本字符）
+            safe_name = "".join([c for c in output_name if c.isalnum() or c in " .-_" or '\u4e00' <= c <= '\u9fff'])
             if not safe_name:
                 safe_name = "audio"
             
             # 确保保存目录存在
             SAVE_DIR.mkdir(parents=True, exist_ok=True)
             
-            output_path = SAVE_DIR / f"{safe_name}.mp3"
+            # 格式配置
+            format_config = {
+                "mp3": {"ext": "mp3", "codec": "libmp3lame", "bitrate": bitrate or "192k"},
+                "opus": {"ext": "opus", "codec": "libopus", "bitrate": bitrate or "128k"},
+                "wav": {"ext": "wav", "codec": "pcm_s16le", "bitrate": None},
+            }
+            
+            config = format_config.get(output_format.lower(), format_config["mp3"])
+            
+            output_path = SAVE_DIR / f"{safe_name}.{config['ext']}"
             
             # 如果文件已存在，添加序号
             counter = 1
             while output_path.exists():
-                output_path = SAVE_DIR / f"{safe_name}_{counter}.mp3"
+                output_path = SAVE_DIR / f"{safe_name}_{counter}.{config['ext']}"
                 counter += 1
             
             # 构建 FFmpeg 命令
-            bitrate = bitrate or AUDIO_BITRATE
             cmd = [
                 FFMPEG_PATH,
                 "-y",  # 覆盖输出文件
                 "-i", str(input_path),
-                "-codec:a", AUDIO_CODEC,
-                "-b:a", bitrate,
+                "-codec:a", config["codec"],
                 "-map", "a",  # 只保留音频流
-                str(output_path)
             ]
+            
+            # 添加比特率（wav 不需要）
+            if config["bitrate"]:
+                cmd.extend(["-b:a", config["bitrate"]])
+            
+            cmd.append(str(output_path))
             
             logger.info(f"开始转码: {input_path} -> {output_path}")
             
@@ -147,11 +161,29 @@ class TranscoderService:
             logger.error(f"转码失败: {e}")
             return None
     
+    # 保留旧方法名兼容
+    @staticmethod
+    async def transcode_to_mp3(
+        input_path: Path,
+        output_name: str = None,
+        bitrate: str = None,
+        delete_source: bool = True
+    ) -> Optional[Path]:
+        """兼容旧接口"""
+        return await TranscoderService.transcode_audio(
+            input_path=input_path,
+            output_name=output_name,
+            bitrate=bitrate,
+            output_format="mp3",
+            delete_source=delete_source
+        )
+    
     @staticmethod
     async def download_and_transcode(
         url: str,
         output_name: str = None,
-        bitrate: str = None
+        bitrate: str = None,
+        output_format: str = "mp3"
     ) -> Tuple[Optional[Path], Optional[str]]:
         """
         下载并转码音频文件
@@ -160,6 +192,7 @@ class TranscoderService:
             url: 音频文件 URL
             output_name: 输出文件名（不含扩展名）
             bitrate: 比特率
+            output_format: 输出格式 (mp3/opus/wav)
             
         Returns:
             (输出文件路径, 错误信息) 或 (None, 错误信息)
@@ -170,10 +203,11 @@ class TranscoderService:
             return None, "下载文件失败"
         
         # 转码
-        output_path = await TranscoderService.transcode_to_mp3(
+        output_path = await TranscoderService.transcode_audio(
             input_path=temp_file,
             output_name=output_name,
             bitrate=bitrate,
+            output_format=output_format,
             delete_source=True
         )
         
