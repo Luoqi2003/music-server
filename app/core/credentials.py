@@ -227,6 +227,11 @@ class CredentialManager:
         """获取当前网易云 Cookie"""
         return _netease_cookie
     
+    @staticmethod
+    def get_netease_cookie_sync() -> Optional[str]:
+        """同步获取网易云 Cookie（用于 SDK 初始化）"""
+        return _netease_cookie
+    
     # ==================== 通用操作 ====================
     
     @staticmethod
