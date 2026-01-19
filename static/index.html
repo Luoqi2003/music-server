@@ -1,0 +1,1449 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Music Server - 音乐服务配置中心</title>
+    <style>
+      :root {
+        --primary-color: #1db954;
+        --qq-color: #12b7f5;
+        --netease-color: #c20c0c;
+        --bg-color: #121212;
+        --card-bg: #181818;
+        --card-hover: #282828;
+        --text-primary: #ffffff;
+        --text-secondary: #b3b3b3;
+        --border-color: #333;
+        --success-color: #1db954;
+        --error-color: #f44336;
+        --warning-color: #ff9800;
+      }
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family:
+          -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          "Helvetica Neue", Arial, sans-serif;
+        background: var(--bg-color);
+        color: var(--text-primary);
+        min-height: 100vh;
+        line-height: 1.6;
+      }
+
+      .container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 20px;
+      }
+
+      header {
+        text-align: center;
+        padding: 40px 0;
+        border-bottom: 1px solid var(--border-color);
+        margin-bottom: 30px;
+      }
+
+      header h1 {
+        font-size: 2.5rem;
+        margin-bottom: 10px;
+        background: linear-gradient(
+          90deg,
+          var(--qq-color),
+          var(--netease-color)
+        );
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+      }
+
+      header p {
+        color: var(--text-secondary);
+        font-size: 1.1rem;
+      }
+
+      .status-bar {
+        display: flex;
+        justify-content: center;
+        gap: 30px;
+        margin-top: 20px;
+        flex-wrap: wrap;
+      }
+
+      .status-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 16px;
+        background: var(--card-bg);
+        border-radius: 20px;
+      }
+
+      .status-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+      }
+
+      .status-dot.online {
+        background: var(--success-color);
+      }
+      .status-dot.offline {
+        background: var(--error-color);
+      }
+      .status-dot.loading {
+        background: var(--warning-color);
+        animation: pulse 1s infinite;
+      }
+
+      @keyframes pulse {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.5;
+        }
+      }
+
+      .main-content {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+        gap: 30px;
+      }
+
+      .card {
+        background: var(--card-bg);
+        border-radius: 12px;
+        padding: 24px;
+        border: 1px solid var(--border-color);
+      }
+
+      .card-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 20px;
+        padding-bottom: 15px;
+        border-bottom: 1px solid var(--border-color);
+      }
+
+      .card-title {
+        font-size: 1.3rem;
+        font-weight: 600;
+      }
+
+      .card-title.qq {
+        color: var(--qq-color);
+      }
+      .card-title.netease {
+        color: var(--netease-color);
+      }
+
+      .user-info {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .user-avatar {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: var(--border-color);
+      }
+
+      .user-name {
+        font-size: 0.9rem;
+        color: var(--text-secondary);
+      }
+
+      .tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 20px;
+      }
+
+      .tab-btn {
+        padding: 8px 16px;
+        background: transparent;
+        border: 1px solid var(--border-color);
+        border-radius: 20px;
+        color: var(--text-secondary);
+        cursor: pointer;
+        font-size: 0.9rem;
+        transition: all 0.2s;
+      }
+
+      .tab-btn:hover {
+        border-color: var(--text-secondary);
+        color: var(--text-primary);
+      }
+
+      .tab-btn.active {
+        background: var(--primary-color);
+        border-color: var(--primary-color);
+        color: var(--text-primary);
+      }
+
+      .tab-btn.active.qq {
+        background: var(--qq-color);
+        border-color: var(--qq-color);
+      }
+      .tab-btn.active.netease {
+        background: var(--netease-color);
+        border-color: var(--netease-color);
+      }
+
+      .tab-content {
+        display: none;
+      }
+
+      .tab-content.active {
+        display: block;
+      }
+
+      .qr-container {
+        text-align: center;
+        padding: 20px;
+      }
+
+      .qr-image {
+        width: 200px;
+        height: 200px;
+        background: white;
+        border-radius: 8px;
+        margin: 0 auto 15px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+      }
+
+      .qr-image img {
+        max-width: 100%;
+        max-height: 100%;
+      }
+
+      .qr-status {
+        color: var(--text-secondary);
+        font-size: 0.9rem;
+      }
+
+      .qr-status.success {
+        color: var(--success-color);
+      }
+      .qr-status.error {
+        color: var(--error-color);
+      }
+
+      .form-group {
+        margin-bottom: 15px;
+      }
+
+      .form-label {
+        display: block;
+        margin-bottom: 8px;
+        color: var(--text-secondary);
+        font-size: 0.9rem;
+      }
+
+      .form-input {
+        width: 100%;
+        padding: 12px 15px;
+        background: var(--bg-color);
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        color: var(--text-primary);
+        font-size: 1rem;
+        transition: border-color 0.2s;
+      }
+
+      .form-input:focus {
+        outline: none;
+        border-color: var(--primary-color);
+      }
+
+      .form-row {
+        display: flex;
+        gap: 10px;
+      }
+
+      .form-row .form-input {
+        flex: 1;
+      }
+
+      .btn {
+        padding: 12px 24px;
+        border: none;
+        border-radius: 8px;
+        font-size: 1rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.2s;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+      }
+
+      .btn-primary {
+        background: var(--primary-color);
+        color: var(--text-primary);
+      }
+
+      .btn-primary:hover {
+        filter: brightness(1.1);
+      }
+
+      .btn-primary:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+
+      .btn-qq {
+        background: var(--qq-color);
+        color: white;
+      }
+      .btn-netease {
+        background: var(--netease-color);
+        color: white;
+      }
+
+      .btn-outline {
+        background: transparent;
+        border: 1px solid var(--border-color);
+        color: var(--text-secondary);
+      }
+
+      .btn-outline:hover {
+        border-color: var(--text-primary);
+        color: var(--text-primary);
+      }
+
+      .btn-block {
+        width: 100%;
+      }
+
+      .btn-small {
+        padding: 8px 16px;
+        font-size: 0.85rem;
+      }
+
+      /* 音乐搜索区域 */
+      .search-section {
+        margin-top: 30px;
+      }
+
+      .search-section .card {
+        background: linear-gradient(135deg, var(--card-bg) 0%, #1a1a2e 100%);
+      }
+
+      .search-form {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 20px;
+      }
+
+      .search-form .form-input {
+        flex: 1;
+      }
+
+      .platform-select {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 20px;
+      }
+
+      .platform-option {
+        flex: 1;
+        padding: 10px;
+        background: var(--bg-color);
+        border: 2px solid var(--border-color);
+        border-radius: 8px;
+        cursor: pointer;
+        text-align: center;
+        transition: all 0.2s;
+      }
+
+      .platform-option:hover {
+        border-color: var(--text-secondary);
+      }
+
+      .platform-option.selected {
+        border-color: var(--primary-color);
+        background: rgba(29, 185, 84, 0.1);
+      }
+
+      .platform-option.selected.qq {
+        border-color: var(--qq-color);
+        background: rgba(18, 183, 245, 0.1);
+      }
+
+      .platform-option.selected.netease {
+        border-color: var(--netease-color);
+        background: rgba(194, 12, 12, 0.1);
+      }
+
+      .search-results {
+        max-height: 400px;
+        overflow-y: auto;
+      }
+
+      .result-item {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        padding: 12px;
+        background: var(--bg-color);
+        border-radius: 8px;
+        margin-bottom: 10px;
+        cursor: pointer;
+        transition: background 0.2s;
+      }
+
+      .result-item:hover {
+        background: var(--card-hover);
+      }
+
+      .result-cover {
+        width: 50px;
+        height: 50px;
+        border-radius: 4px;
+        background: var(--border-color);
+        flex-shrink: 0;
+      }
+
+      .result-info {
+        flex: 1;
+        min-width: 0;
+      }
+
+      .result-name {
+        font-weight: 500;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .result-artist {
+        font-size: 0.85rem;
+        color: var(--text-secondary);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .result-platform {
+        font-size: 0.75rem;
+        padding: 4px 8px;
+        border-radius: 4px;
+        flex-shrink: 0;
+      }
+
+      .result-platform.qq {
+        background: rgba(18, 183, 245, 0.2);
+        color: var(--qq-color);
+      }
+
+      .result-platform.netease {
+        background: rgba(194, 12, 12, 0.2);
+        color: var(--netease-color);
+      }
+
+      /* Toast 通知 */
+      .toast-container {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        z-index: 1000;
+      }
+
+      .toast {
+        padding: 15px 20px;
+        background: var(--card-bg);
+        border-radius: 8px;
+        margin-bottom: 10px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        animation: slideIn 0.3s ease;
+      }
+
+      @keyframes slideIn {
+        from {
+          transform: translateX(100%);
+          opacity: 0;
+        }
+        to {
+          transform: translateX(0);
+          opacity: 1;
+        }
+      }
+
+      .toast.success {
+        border-left: 4px solid var(--success-color);
+      }
+      .toast.error {
+        border-left: 4px solid var(--error-color);
+      }
+      .toast.info {
+        border-left: 4px solid var(--qq-color);
+      }
+
+      /* 响应式 */
+      @media (max-width: 768px) {
+        header h1 {
+          font-size: 1.8rem;
+        }
+
+        .main-content {
+          grid-template-columns: 1fr;
+        }
+
+        .status-bar {
+          gap: 15px;
+        }
+
+        .search-form {
+          flex-direction: column;
+        }
+      }
+
+      /* Loading spinner */
+      .spinner {
+        width: 40px;
+        height: 40px;
+        border: 3px solid var(--border-color);
+        border-top-color: var(--primary-color);
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+      }
+
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <header>
+        <h1>🎵 Music Server</h1>
+        <p>音乐搜索下载服务 - 支持 QQ 音乐和网易云音乐</p>
+        <div class="status-bar">
+          <div class="status-item">
+            <span class="status-dot loading" id="ffmpeg-status"></span>
+            <span>FFmpeg</span>
+          </div>
+          <div class="status-item">
+            <span class="status-dot loading" id="qq-status"></span>
+            <span>QQ 音乐</span>
+            <span id="qq-user" style="color: var(--qq-color)"></span>
+          </div>
+          <div class="status-item">
+            <span class="status-dot loading" id="netease-status"></span>
+            <span>网易云</span>
+            <span id="netease-user" style="color: var(--netease-color)"></span>
+          </div>
+        </div>
+      </header>
+
+      <div class="main-content">
+        <!-- QQ 音乐登录卡片 -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title qq">QQ 音乐</h2>
+            <div class="user-info" id="qq-user-info" style="display: none">
+              <img class="user-avatar" id="qq-avatar" style="display: none" />
+              <div>
+                <div class="user-name" id="qq-nickname"></div>
+                <button
+                  class="btn btn-small btn-outline"
+                  onclick="logout('qq')"
+                >
+                  退出
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="tabs">
+            <button class="tab-btn active qq" data-tab="qq-qr">QQ 扫码</button>
+            <button class="tab-btn qq" data-tab="qq-wx">微信扫码</button>
+            <button class="tab-btn qq" data-tab="qq-phone">手机验证码</button>
+          </div>
+
+          <div class="tab-content active" id="qq-qr">
+            <div class="qr-container">
+              <div class="qr-image" id="qq-qr-image">
+                <span style="color: #333">点击获取二维码</span>
+              </div>
+              <p class="qr-status" id="qq-qr-status">使用手机 QQ 扫码登录</p>
+              <button class="btn btn-qq" onclick="getQQQRCode('qq')">
+                获取二维码
+              </button>
+            </div>
+          </div>
+
+          <div class="tab-content" id="qq-wx">
+            <div class="qr-container">
+              <div class="qr-image" id="qq-wx-image">
+                <span style="color: #333">点击获取二维码</span>
+              </div>
+              <p class="qr-status" id="qq-wx-status">使用微信扫码登录</p>
+              <button class="btn btn-qq" onclick="getQQQRCode('wx')">
+                获取二维码
+              </button>
+            </div>
+          </div>
+
+          <div class="tab-content" id="qq-phone">
+            <div class="form-group">
+              <label class="form-label">手机号</label>
+              <div class="form-row">
+                <input
+                  type="text"
+                  class="form-input"
+                  style="max-width: 80px"
+                  value="+86"
+                  disabled
+                />
+                <input
+                  type="tel"
+                  class="form-input"
+                  id="qq-phone-input"
+                  placeholder="请输入手机号"
+                />
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">验证码</label>
+              <div class="form-row">
+                <input
+                  type="text"
+                  class="form-input"
+                  id="qq-code-input"
+                  placeholder="请输入验证码"
+                />
+                <button
+                  class="btn btn-outline"
+                  id="qq-send-code-btn"
+                  onclick="sendQQCode()"
+                >
+                  发送验证码
+                </button>
+              </div>
+            </div>
+            <p class="qr-status" id="qq-phone-status"></p>
+            <button class="btn btn-qq btn-block" onclick="qqPhoneLogin()">
+              登录
+            </button>
+          </div>
+        </div>
+
+        <!-- 网易云音乐登录卡片 -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title netease">网易云音乐</h2>
+            <div class="user-info" id="netease-user-info" style="display: none">
+              <img
+                class="user-avatar"
+                id="netease-avatar"
+                style="display: none"
+              />
+              <div>
+                <div class="user-name" id="netease-nickname"></div>
+                <button
+                  class="btn btn-small btn-outline"
+                  onclick="logout('netease')"
+                >
+                  退出
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="tabs">
+            <button class="tab-btn active netease" data-tab="netease-qr">
+              扫码登录
+            </button>
+            <button class="tab-btn netease" data-tab="netease-phone-captcha">
+              手机验证码
+            </button>
+            <button class="tab-btn netease" data-tab="netease-phone-pwd">
+              手机密码
+            </button>
+            <button class="tab-btn netease" data-tab="netease-email">
+              邮箱登录
+            </button>
+            <button class="tab-btn netease" data-tab="netease-guest">
+              游客登录
+            </button>
+          </div>
+
+          <div class="tab-content active" id="netease-qr">
+            <div class="qr-container">
+              <div class="qr-image" id="netease-qr-image">
+                <span style="color: #333">点击获取二维码</span>
+              </div>
+              <p class="qr-status" id="netease-qr-status">
+                使用网易云音乐 APP 扫码登录
+              </p>
+              <button class="btn btn-netease" onclick="getNeteaseQRCode()">
+                获取二维码
+              </button>
+            </div>
+          </div>
+
+          <div class="tab-content" id="netease-phone-captcha">
+            <div class="form-group">
+              <label class="form-label">手机号</label>
+              <input
+                type="tel"
+                class="form-input"
+                id="netease-captcha-phone"
+                placeholder="请输入手机号"
+              />
+            </div>
+            <div class="form-group">
+              <label class="form-label">验证码</label>
+              <div class="form-row">
+                <input
+                  type="text"
+                  class="form-input"
+                  id="netease-captcha-code"
+                  placeholder="请输入验证码"
+                />
+                <button class="btn btn-outline" onclick="sendNeteaseCode()">
+                  发送验证码
+                </button>
+              </div>
+            </div>
+            <p class="qr-status" id="netease-captcha-status"></p>
+            <button
+              class="btn btn-netease btn-block"
+              onclick="neteasePhoneLogin('captcha')"
+            >
+              登录
+            </button>
+          </div>
+
+          <div class="tab-content" id="netease-phone-pwd">
+            <div class="form-group">
+              <label class="form-label">手机号</label>
+              <input
+                type="tel"
+                class="form-input"
+                id="netease-pwd-phone"
+                placeholder="请输入手机号"
+              />
+            </div>
+            <div class="form-group">
+              <label class="form-label">密码</label>
+              <input
+                type="password"
+                class="form-input"
+                id="netease-pwd-password"
+                placeholder="请输入密码"
+              />
+            </div>
+            <p class="qr-status" id="netease-pwd-status"></p>
+            <button
+              class="btn btn-netease btn-block"
+              onclick="neteasePhoneLogin('password')"
+            >
+              登录
+            </button>
+          </div>
+
+          <div class="tab-content" id="netease-email">
+            <div class="form-group">
+              <label class="form-label">网易邮箱</label>
+              <input
+                type="email"
+                class="form-input"
+                id="netease-email-input"
+                placeholder="xxx@163.com"
+              />
+            </div>
+            <div class="form-group">
+              <label class="form-label">密码</label>
+              <input
+                type="password"
+                class="form-input"
+                id="netease-email-password"
+                placeholder="请输入密码"
+              />
+            </div>
+            <p class="qr-status" id="netease-email-status"></p>
+            <button
+              class="btn btn-netease btn-block"
+              onclick="neteaseEmailLogin()"
+            >
+              登录
+            </button>
+          </div>
+
+          <div class="tab-content" id="netease-guest">
+            <div class="qr-container">
+              <p style="margin-bottom: 20px; color: var(--text-secondary)">
+                游客模式可使用部分功能，但无法获取高品质音源
+              </p>
+              <button class="btn btn-netease" onclick="neteaseGuestLogin()">
+                游客登录
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 音乐搜索区域 -->
+      <div class="search-section">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">🔍 音乐搜索</h2>
+          </div>
+
+          <div class="platform-select">
+            <div
+              class="platform-option selected"
+              data-platform="auto"
+              onclick="selectPlatform(this)"
+            >
+              🎵 自动选择
+            </div>
+            <div
+              class="platform-option qq"
+              data-platform="qq"
+              onclick="selectPlatform(this)"
+            >
+              💙 QQ 音乐
+            </div>
+            <div
+              class="platform-option netease"
+              data-platform="netease"
+              onclick="selectPlatform(this)"
+            >
+              ❤️ 网易云
+            </div>
+          </div>
+
+          <div class="search-form">
+            <input
+              type="text"
+              class="form-input"
+              id="search-input"
+              placeholder="输入歌曲名或歌手名"
+            />
+            <button class="btn btn-primary" onclick="searchMusic()">
+              搜索
+            </button>
+          </div>
+
+          <div class="search-results" id="search-results"></div>
+        </div>
+      </div>
+
+      <!-- URL 上传区域 -->
+      <div class="search-section">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">📤 URL 上传</h2>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">音频文件 URL</label>
+            <input
+              type="url"
+              class="form-input"
+              id="upload-url"
+              placeholder="https://example.com/audio.mp3"
+            />
+          </div>
+          <div class="form-group">
+            <label class="form-label">文件名（可选）</label>
+            <input
+              type="text"
+              class="form-input"
+              id="upload-filename"
+              placeholder="自定义文件名"
+            />
+          </div>
+          <button class="btn btn-primary btn-block" onclick="uploadFromUrl()">
+            下载并转码
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast-container" id="toast-container"></div>
+
+    <script>
+      // ==================== 工具函数 ====================
+
+      function showToast(message, type = "info") {
+        const container = document.getElementById("toast-container");
+        const toast = document.createElement("div");
+        toast.className = `toast ${type}`;
+        toast.textContent = message;
+        container.appendChild(toast);
+
+        setTimeout(() => {
+          toast.remove();
+        }, 3000);
+      }
+
+      async function fetchAPI(url, options = {}) {
+        try {
+          const response = await fetch(url, {
+            headers: { "Content-Type": "application/json" },
+            ...options,
+          });
+          return await response.json();
+        } catch (error) {
+          console.error("API Error:", error);
+          showToast("网络请求失败", "error");
+          return null;
+        }
+      }
+
+      // ==================== Tab 切换 ====================
+
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.addEventListener("click", function () {
+          const tabId = this.dataset.tab;
+          const card = this.closest(".card");
+
+          card
+            .querySelectorAll(".tab-btn")
+            .forEach((b) => b.classList.remove("active"));
+          this.classList.add("active");
+
+          card
+            .querySelectorAll(".tab-content")
+            .forEach((c) => c.classList.remove("active"));
+          document.getElementById(tabId).classList.add("active");
+        });
+      });
+
+      // ==================== 状态检查 ====================
+
+      async function checkStatus() {
+        const result = await fetchAPI("/api/status");
+        if (!result) return;
+
+        // FFmpeg
+        const ffmpegStatus = document.getElementById("ffmpeg-status");
+        ffmpegStatus.className =
+          "status-dot " + (result.data.ffmpeg ? "online" : "offline");
+
+        // QQ 音乐
+        const qqStatus = document.getElementById("qq-status");
+        const qqData = result.data.qq_music;
+        if (qqData.available) {
+          qqStatus.className =
+            "status-dot " + (qqData.logged_in ? "online" : "offline");
+        } else {
+          qqStatus.className = "status-dot offline";
+        }
+
+        // 网易云
+        const neteaseStatus = document.getElementById("netease-status");
+        const neteaseData = result.data.netease;
+        if (neteaseData.available) {
+          neteaseStatus.className =
+            "status-dot " + (neteaseData.logged_in ? "online" : "offline");
+        } else {
+          neteaseStatus.className = "status-dot offline";
+        }
+
+        // 获取详细登录状态
+        await checkLoginStatus();
+      }
+
+      async function checkLoginStatus() {
+        const result = await fetchAPI("/api/auth/status");
+        if (!result || !result.data) return;
+
+        // QQ 音乐
+        const qqData = result.data.qq;
+        if (qqData.logged_in) {
+          document.getElementById("qq-user").textContent =
+            qqData.nickname || qqData.user_id || "已登录";
+          document.getElementById("qq-user-info").style.display = "flex";
+          if (qqData.nickname)
+            document.getElementById("qq-nickname").textContent =
+              qqData.nickname;
+          if (qqData.avatar_url) {
+            document.getElementById("qq-avatar").src = qqData.avatar_url;
+            document.getElementById("qq-avatar").style.display = "block";
+          } else {
+            document.getElementById("qq-avatar").style.display = "none";
+          }
+        } else {
+          document.getElementById("qq-user").textContent = "";
+          document.getElementById("qq-user-info").style.display = "none";
+        }
+
+        // 网易云
+        const neteaseData = result.data.netease;
+        if (neteaseData.logged_in) {
+          document.getElementById("netease-user").textContent =
+            neteaseData.nickname || neteaseData.user_id || "已登录";
+          document.getElementById("netease-user-info").style.display = "flex";
+          if (neteaseData.nickname)
+            document.getElementById("netease-nickname").textContent =
+              neteaseData.nickname;
+          if (neteaseData.avatar_url) {
+            document.getElementById("netease-avatar").src =
+              neteaseData.avatar_url;
+            document.getElementById("netease-avatar").style.display = "block";
+          } else {
+            document.getElementById("netease-avatar").style.display = "none";
+          }
+        } else {
+          document.getElementById("netease-user").textContent = "";
+          document.getElementById("netease-user-info").style.display = "none";
+        }
+      }
+
+      // ==================== QQ 音乐登录 ====================
+
+      let qqQRPolling = null;
+
+      async function getQQQRCode(type) {
+        if (qqQRPolling) {
+          clearInterval(qqQRPolling);
+          qqQRPolling = null;
+        }
+
+        const imageId = type === "wx" ? "qq-wx-image" : "qq-qr-image";
+        const statusId = type === "wx" ? "qq-wx-status" : "qq-qr-status";
+
+        document.getElementById(imageId).innerHTML =
+          '<div class="spinner"></div>';
+        document.getElementById(statusId).textContent = "正在获取二维码...";
+
+        const result = await fetchAPI(`/api/qq/qrcode?type=${type}`);
+        if (!result || result.code !== 200) {
+          document.getElementById(statusId).textContent =
+            result?.message || "获取二维码失败";
+          document.getElementById(statusId).className = "qr-status error";
+          return;
+        }
+
+        const data = result.data;
+        document.getElementById(imageId).innerHTML =
+          `<img src="${data.qr_image}" alt="QR Code">`;
+        document.getElementById(statusId).textContent = "请扫描二维码";
+
+        // 开始轮询
+        startQQQRPolling(data.session_id, type);
+      }
+
+      function startQQQRPolling(sessionId, type) {
+        const statusId = type === "wx" ? "qq-wx-status" : "qq-qr-status";
+
+        qqQRPolling = setInterval(async () => {
+          const result = await fetchAPI(
+            `/api/qq/check-qrcode?session_id=${sessionId}`,
+          );
+          if (!result) return;
+
+          const statusEl = document.getElementById(statusId);
+
+          switch (result.status) {
+            case "scan":
+              statusEl.textContent = "等待扫码...";
+              break;
+            case "conf":
+              statusEl.textContent = "已扫码，请在手机上确认";
+              break;
+            case "done":
+              statusEl.textContent = "登录成功！";
+              statusEl.className = "qr-status success";
+              clearInterval(qqQRPolling);
+              qqQRPolling = null;
+              showToast("QQ 音乐登录成功", "success");
+              await checkStatus();
+              break;
+            case "timeout":
+              statusEl.textContent = "二维码已过期，请重新获取";
+              statusEl.className = "qr-status error";
+              clearInterval(qqQRPolling);
+              qqQRPolling = null;
+              break;
+            case "refuse":
+              statusEl.textContent = "登录被拒绝";
+              statusEl.className = "qr-status error";
+              clearInterval(qqQRPolling);
+              qqQRPolling = null;
+              break;
+          }
+        }, 2000);
+      }
+
+      async function sendQQCode() {
+        const phone = document.getElementById("qq-phone-input").value.trim();
+        if (!phone) {
+          showToast("请输入手机号", "error");
+          return;
+        }
+
+        const btn = document.getElementById("qq-send-code-btn");
+        btn.disabled = true;
+
+        const result = await fetchAPI("/api/qq/send-code", {
+          method: "POST",
+          body: JSON.stringify({ phone, country_code: 86 }),
+        });
+
+        if (result && result.code === 200) {
+          if (result.need_captcha) {
+            document.getElementById("qq-phone-status").textContent =
+              "需要滑块验证";
+            window.open(result.captcha_url, "_blank");
+          } else {
+            showToast("验证码已发送", "success");
+            // 倒计时
+            let countdown = 60;
+            const timer = setInterval(() => {
+              btn.textContent = `${countdown}s`;
+              countdown--;
+              if (countdown < 0) {
+                clearInterval(timer);
+                btn.textContent = "发送验证码";
+                btn.disabled = false;
+              }
+            }, 1000);
+          }
+        } else {
+          showToast(result?.message || "发送失败", "error");
+          btn.disabled = false;
+        }
+      }
+
+      async function qqPhoneLogin() {
+        const phone = document.getElementById("qq-phone-input").value.trim();
+        const code = document.getElementById("qq-code-input").value.trim();
+
+        if (!phone || !code) {
+          showToast("请输入手机号和验证码", "error");
+          return;
+        }
+
+        const result = await fetchAPI("/api/qq/phone-login", {
+          method: "POST",
+          body: JSON.stringify({ phone, auth_code: code, country_code: 86 }),
+        });
+
+        if (result && result.code === 200) {
+          showToast("QQ 音乐登录成功", "success");
+          await checkStatus();
+        } else {
+          showToast(result?.message || "登录失败", "error");
+        }
+      }
+
+      // ==================== 网易云音乐登录 ====================
+
+      let neteaseQRPolling = null;
+
+      async function getNeteaseQRCode() {
+        if (neteaseQRPolling) {
+          clearInterval(neteaseQRPolling);
+          neteaseQRPolling = null;
+        }
+
+        document.getElementById("netease-qr-image").innerHTML =
+          '<div class="spinner"></div>';
+        document.getElementById("netease-qr-status").textContent =
+          "正在获取二维码...";
+
+        const result = await fetchAPI("/api/netease/qrcode");
+        if (!result || result.code !== 200) {
+          document.getElementById("netease-qr-status").textContent =
+            result?.message || "获取二维码失败";
+          document.getElementById("netease-qr-status").className =
+            "qr-status error";
+          return;
+        }
+
+        const data = result.data;
+        document.getElementById("netease-qr-image").innerHTML =
+          `<img src="${data.qr_image}" alt="QR Code">`;
+        document.getElementById("netease-qr-status").textContent =
+          "请使用网易云音乐 APP 扫码";
+
+        // 开始轮询
+        startNeteaseQRPolling(data.key);
+      }
+
+      function startNeteaseQRPolling(key) {
+        const statusEl = document.getElementById("netease-qr-status");
+
+        neteaseQRPolling = setInterval(async () => {
+          const result = await fetchAPI(`/api/netease/check-qrcode?key=${key}`);
+          if (!result) return;
+
+          switch (result.status) {
+            case 801:
+              statusEl.textContent = "等待扫码...";
+              break;
+            case 802:
+              statusEl.textContent = "已扫码，请在手机上确认";
+              break;
+            case 803:
+              statusEl.textContent = "登录成功！";
+              statusEl.className = "qr-status success";
+              clearInterval(neteaseQRPolling);
+              neteaseQRPolling = null;
+              showToast("网易云音乐登录成功", "success");
+              await checkStatus();
+              break;
+            case 800:
+              statusEl.textContent = "二维码已过期，请重新获取";
+              statusEl.className = "qr-status error";
+              clearInterval(neteaseQRPolling);
+              neteaseQRPolling = null;
+              break;
+          }
+        }, 2000);
+      }
+
+      async function sendNeteaseCode() {
+        const phone = document
+          .getElementById("netease-captcha-phone")
+          .value.trim();
+        if (!phone) {
+          showToast("请输入手机号", "error");
+          return;
+        }
+
+        const result = await fetchAPI("/api/netease/send-code", {
+          method: "POST",
+          body: JSON.stringify({ phone, country_code: 86 }),
+        });
+
+        if (result && result.code === 200) {
+          showToast("验证码已发送", "success");
+        } else {
+          showToast(result?.message || "发送失败", "error");
+        }
+      }
+
+      async function neteasePhoneLogin(type) {
+        let phone, password, captcha;
+
+        if (type === "captcha") {
+          phone = document.getElementById("netease-captcha-phone").value.trim();
+          captcha = document
+            .getElementById("netease-captcha-code")
+            .value.trim();
+          if (!phone || !captcha) {
+            showToast("请输入手机号和验证码", "error");
+            return;
+          }
+        } else {
+          phone = document.getElementById("netease-pwd-phone").value.trim();
+          password = document
+            .getElementById("netease-pwd-password")
+            .value.trim();
+          if (!phone || !password) {
+            showToast("请输入手机号和密码", "error");
+            return;
+          }
+        }
+
+        const result = await fetchAPI("/api/netease/phone-login", {
+          method: "POST",
+          body: JSON.stringify({ phone, password, captcha, country_code: 86 }),
+        });
+
+        if (result && result.code === 200) {
+          showToast("网易云音乐登录成功", "success");
+          await checkStatus();
+        } else {
+          showToast(result?.message || "登录失败", "error");
+        }
+      }
+
+      async function neteaseEmailLogin() {
+        const email = document
+          .getElementById("netease-email-input")
+          .value.trim();
+        const password = document
+          .getElementById("netease-email-password")
+          .value.trim();
+
+        if (!email || !password) {
+          showToast("请输入邮箱和密码", "error");
+          return;
+        }
+
+        const result = await fetchAPI("/api/netease/email-login", {
+          method: "POST",
+          body: JSON.stringify({ email, password }),
+        });
+
+        if (result && result.code === 200) {
+          showToast("网易云音乐登录成功", "success");
+          await checkStatus();
+        } else {
+          showToast(result?.message || "登录失败", "error");
+        }
+      }
+
+      async function neteaseGuestLogin() {
+        const result = await fetchAPI("/api/netease/guest-login", {
+          method: "POST",
+        });
+
+        if (result && result.code === 200) {
+          showToast("游客登录成功", "success");
+          await checkStatus();
+        } else {
+          showToast(result?.message || "登录失败", "error");
+        }
+      }
+
+      // ==================== 退出登录 ====================
+
+      async function logout(platform) {
+        const result = await fetchAPI(`/api/${platform}/logout`, {
+          method: "POST",
+        });
+
+        if (result && result.code === 200) {
+          showToast("已退出登录", "success");
+          await checkStatus();
+        } else {
+          showToast(result?.message || "退出失败", "error");
+        }
+      }
+
+      // ==================== 音乐搜索 ====================
+
+      let selectedPlatform = "auto";
+
+      function selectPlatform(el) {
+        document
+          .querySelectorAll(".platform-option")
+          .forEach((o) => o.classList.remove("selected"));
+        el.classList.add("selected");
+        selectedPlatform = el.dataset.platform;
+      }
+
+      async function searchMusic() {
+        const keyword = document.getElementById("search-input").value.trim();
+        if (!keyword) {
+          showToast("请输入搜索关键词", "error");
+          return;
+        }
+
+        const resultsEl = document.getElementById("search-results");
+        resultsEl.innerHTML =
+          '<div style="text-align: center; padding: 20px;"><div class="spinner" style="margin: 0 auto;"></div></div>';
+
+        const result = await fetchAPI("/api/search", {
+          method: "POST",
+          body: JSON.stringify({
+            keyword,
+            platform: selectedPlatform,
+            download: false,
+          }),
+        });
+
+        if (!result || result.code !== 200) {
+          resultsEl.innerHTML = `<p style="text-align: center; color: var(--text-secondary);">${result?.message || "搜索失败"}</p>`;
+          return;
+        }
+
+        if (result.results.length === 0) {
+          resultsEl.innerHTML =
+            '<p style="text-align: center; color: var(--text-secondary);">未找到相关歌曲</p>';
+          return;
+        }
+
+        resultsEl.innerHTML = result.results
+          .map(
+            (song) => `
+                <div class="result-item" onclick="downloadSong('${song.id}', '${song.platform}', '${song.name.replace(/'/g, "\\'")}')">
+                    <img class="result-cover" src="${song.cover_url || ""}" alt="" onerror="this.style.display='none'">
+                    <div class="result-info">
+                        <div class="result-name">${song.name}</div>
+                        <div class="result-artist">${song.artist}</div>
+                    </div>
+                    <span class="result-platform ${song.platform}">${song.platform === "qq" ? "QQ" : "网易云"}</span>
+                </div>
+            `,
+          )
+          .join("");
+      }
+
+      async function downloadSong(songId, platform, name) {
+        showToast(`正在下载: ${name}`, "info");
+
+        const result = await fetchAPI("/api/download", {
+          method: "POST",
+          body: JSON.stringify({ song_id: songId, platform }),
+        });
+
+        if (result && result.code === 200) {
+          showToast(`下载成功: ${result.data.filename}`, "success");
+        } else {
+          showToast(result?.message || "下载失败", "error");
+        }
+      }
+
+      // ==================== URL 上传 ====================
+
+      async function uploadFromUrl() {
+        const url = document.getElementById("upload-url").value.trim();
+        const filename = document
+          .getElementById("upload-filename")
+          .value.trim();
+
+        if (!url) {
+          showToast("请输入音频 URL", "error");
+          return;
+        }
+
+        showToast("正在处理...", "info");
+
+        const result = await fetchAPI("/api/upload", {
+          method: "POST",
+          body: JSON.stringify({ url, filename: filename || null }),
+        });
+
+        if (result && result.code === 200) {
+          showToast(`上传成功: ${result.data.filename}`, "success");
+          document.getElementById("upload-url").value = "";
+          document.getElementById("upload-filename").value = "";
+        } else {
+          showToast(result?.message || "上传失败", "error");
+        }
+      }
+
+      // ==================== 回车搜索 ====================
+
+      document
+        .getElementById("search-input")
+        .addEventListener("keypress", (e) => {
+          if (e.key === "Enter") searchMusic();
+        });
+
+      // ==================== 初始化 ====================
+
+      checkStatus();
+    </script>
+  </body>
+</html>
